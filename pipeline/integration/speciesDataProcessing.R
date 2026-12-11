@@ -179,6 +179,10 @@ if (length(relevantSensitiveData) > 0) {
   for (sensData in relevantSensitiveData) {
     sensDataset <- readRDS(paste0("data/sensitive/", sensData, ".RDS" ))
     sensDataset <- st_transform(sensDataset, crs)
+    sf_use_s2(FALSE)
+    sensDataset <- sensDataset %>%
+      st_filter(regionGeometry, .predicate = st_within)
+    sf_use_s2(TRUE) 
     sensDataset <- sensDataset[sensDataset$taxa %in% unique(focalTaxon$taxa),c("acceptedScientificName", "individualCount", "dataType", "taxa", "year",
                                                                                "taxonKeyProject", "threatenedListStatus", "simpleScientificName", "datasetName")]
     sensDatasetObf <- snapToBaseRaster(sensDataset, baseRaster)
@@ -284,6 +288,24 @@ countedData2_foo <- purrr::map(countedData2, ~{
     }
   }
   return(.x)
+})
+
+
+###----------------------------------------------------------###
+### 6. Clustering of datta ####
+###----------------------------------------------------------###
+
+if (clustering == TRUE) {
+  cat("\nBeginning species clustering")
+  clusteredResults <- clusterSpeciesData(focalTaxon, countedData2, baseRaster, 40)
+  countedData2 <- clusteredResults$speciesData
+  focalTaxon <- clusteredResults$focalTaxon
+  write.csv(focalTaxon, paste0(folderName, "/focalTaxa.csv"), row.names = F)
+}
+
+# Remove any species with NA in their name before saving
+countedData2 <- lapply(countedData2, FUN = function(ds) {
+  ds[!is.na(ds$simpleScientificName),]
 })
 
 qsave(countedData2, paste0(folderName, "/speciesDataProcessed.qs"))

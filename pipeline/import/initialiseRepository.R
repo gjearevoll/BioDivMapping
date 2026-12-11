@@ -114,7 +114,8 @@ if(file.exists(paste0(folderName,"/controlPars.RDS"))){
                       datasetOccurrenceThreshold = datasetOccurrenceThreshold,
                       temporal = temporal,
                       yearInterval = yearInterval,
-                      maskCityData = maskCityData)
+                      maskCityData = maskCityData,
+                      clustering = clustering)
   # save
   saveRDS(controlPars, paste0(folderName,"/controlPars.RDS"))
 }

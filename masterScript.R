@@ -58,10 +58,12 @@ prior.sigma <- c(0.8, 0.01)
 # Indicates whether you want to run the model in parallel
 parallelisation <- FALSE
 # Indicates whether model should be temporal, and which time intervals we use
-temporal <- TRUE
-yearInterval <- NA
-yearInterval <- 2012:2018
+temporal <- FALSE
+if (!temporal) {yearInterval <- NA} else {yearInterval <- 2012:2018}
+# Should we mask city results?
 maskCityData <- TRUE
+# And should we cluster species based on distributions?
+clustering <- TRUE
 
 
 # If we have already run some code with the same dateAccessed and we want to 

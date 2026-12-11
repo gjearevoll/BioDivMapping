@@ -67,6 +67,11 @@ print(focalGroup)
 
 rm("workflowList")
 
+# If taxon name is the result of a split, reduce it
+if (stringr::str_detect(interestedGroup, "[[:upper:]]$")) {
+  interestedGroup <- stringr::str_remove(interestedGroup, "[A-Z][a-z]?$")
+}
+
 # Find prediction dataset
 predictionDataset <- focalTaxa$predictionDataset[grep(focalTaxa$taxa, interestedGroup)]
 predictionDatasetShort <- gsub(" ", "", gsub("[[:punct:]]", "", predictionDataset))

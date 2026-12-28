@@ -29,7 +29,7 @@ library(terra)
 library(tidyterra)
 library(stringr)
 library(dplyr)
-library(qs, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
+library(qs2, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
 
 
 # Load in segment number and interested group name
@@ -38,7 +38,7 @@ interestedGroup <- gsub('[[:digit:]]+', '', segmentList[i])
 
 # load in workflow list
 folderName <- paste0("data/run_", dateAccessed)
-workflowList <- qs::qread(paste0(folderName, "/workspaces/", interestedGroup, "_workflowList.qs"))
+workflowList <- qs2::qs_read(paste0(folderName, "/workspaces/", interestedGroup, "_workflowList.qs"))
 focalTaxa <- read.csv(paste0(folderName, "/focalTaxa_prepped.csv"), header = T)
 
 print(segmentList[i])
@@ -54,7 +54,7 @@ datasetNames <- workflow$.__enclos_env__$private$datasetName
 datasetNames
 
 # Read species data
-speciesData <- qread(paste0(folderName, "/speciesDataProcessedPrepped.qs"))
+speciesData <- qs2::qs_read(paste0(folderName, "/speciesDataProcessedPrepped.qs"))
 namesSpeciesData <- names(speciesData)
 namesSpeciesDataShort <- gsub(" ", "", gsub("[[:punct:]]", "", datasetNames))
 
@@ -179,7 +179,7 @@ for(mod in seq_along(models)){
   # identify focal taxon
   focalTaxon <- strsplit(models[mod][[1]], split = "/")[[1]][[4]]
   # import model
-  model <- qread(models[mod][[1]])
+  model <- qs2::qs_read(models[mod][[1]])
   # identify species in model
   speciesIn <- model$species$speciesIn %>% unlist %>% unique
   # indentify if bias field

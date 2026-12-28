@@ -9,7 +9,7 @@ library(dplyr)
 # Conditional library loading based on operating system
 if (Sys.info()["sysname"] == "Linux") {
   # Load qs from cluster project directory on Linux server
-  library(qs, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
+  library(qs2, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
   
   # Specify script parameters
   args <- commandArgs(trailingOnly = TRUE)
@@ -19,7 +19,7 @@ if (Sys.info()["sysname"] == "Linux") {
   
 } else if (Sys.info()["sysname"] == "Windows") {
   # Load qs from default library on Windows
-  library(qs)
+  library(qs2)
   
   nSegment <- 10
 }
@@ -70,7 +70,7 @@ focalTaxa <- read.csv(paste0(folderName, "/focalTaxa.csv"), header = T)
 regionGeometry <- readRDS(paste0(folderName, "/regionGeometry.RDS"))
 focalCovariates <- read.csv(paste0(folderName, "/focalCovariates.csv"), header= T)
 environmentalDataList <- rast(paste0(tempFolderName, "/environmentalDataImported.tiff"))
-speciesData <- qread(paste0(folderName, "/speciesDataProcessed.qs"))
+speciesData <- qs_read(paste0(folderName, "/speciesDataProcessed.qs"))
 
 crs <- '+proj=utm +zone=33 +datum=WGS84 +units=km +no_defs'
 environmentalDataList <- project(environmentalDataList, crs)
@@ -89,7 +89,7 @@ names(speciesData)[names(speciesData) %in% speciesDatanameToChange] <- speciesDa
 cat("\nAll data loaded.", length(speciesData), "species datasets successfully loaded.")
 
 # Save the prepared species data for the fitting script and for post-hoc analysis.
-qsave(speciesData, paste0(folderName, "/speciesDataProcessedPrepped.qs"))
+qs_save(speciesData, paste0(folderName, "/speciesDataProcessedPrepped.qs"))
 
 # save prepped focalTaxa since bird block above overwrites predictionDataset with "TOVData"
 write.csv(focalTaxa, paste0(folderName, "/focalTaxa_prepped.csv"), row.names = FALSE)
@@ -136,7 +136,7 @@ for(focalTaxon in unique(focalTaxa$taxa)){
   
   listSegments[[focalTaxon]] <- focalTaxaRun
   # Save the workflows 
-  qsave(workflowList, paste0(folderName, "/workspaces/", focalTaxon, "_workflowList.qs"))
+  qs_save(workflowList, paste0(folderName, "/workspaces/", focalTaxon, "_workflowList.qs"))
 }
 
 segmentList <- list.dirs(modelFolderName, full.names = FALSE)[!(list.dirs(modelFolderName, full.names = FALSE) %in% "processedOutputs")][-1]

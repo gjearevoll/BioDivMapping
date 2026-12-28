@@ -3,9 +3,10 @@
 ### 0. Import relevant libraries and data ####
 ###----------------------------------------###
 
-library(qs, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
+library(qs2, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
 library(stringr)
 library(sf)
+library(dplyr)
 
 args <- commandArgs(TRUE)
 
@@ -20,9 +21,11 @@ if (length(args) != 0) {
 folderName <- paste0("data/run_", dateAccessed)
 modelFolderName <- paste0(folderName, "/modelOutputs")
 
+
 # import project control parameters into the environment
 readRDS(paste0(folderName,"/controlPars.RDS")) %>% 
   list2env(envir = .GlobalEnv)
+
 
 # Get taxa surveyed
 focalTaxa <- read.csv(paste0(folderName, "/focalTaxa.csv"), header = T)
@@ -39,6 +42,7 @@ timeTakenFiles <- list.files(modelFolderName, "timeTaken", recursive = T, full.n
 ###--------------------------###
 ### 1. Start model analyses ####
 ###--------------------------###
+
 
 # Get valid model names
 taxaLists <- lapply(taxaToCompile, FUN = function(x) {
@@ -60,7 +64,7 @@ taxaLists <- lapply(taxaToCompile, FUN = function(x) {
   # Commence model import loops
   for (mod in seq_along(modelNameListTaxa)) {
     print(modelNameListTaxa[mod])
-    importedModel <- qread(modelNameListTaxa[mod])
+    importedModel <- qs_read(modelNameListTaxa[mod])
     
     # Get fixed effects summary
     summaryFixed <- importedModel$summary.fixed[,1:2]
@@ -193,7 +197,9 @@ taxaLists <- lapply(taxaToCompile, FUN = function(x) {
     average_time_run = mean(timeTakenRelevant),
     n_integration_points = nrow(speciesResponseDataTotal[speciesResponseDataTotal$pointType == "integration",]),
     n_species_points = nrow(speciesResponseDataTotal[speciesResponseDataTotal$pointType != "integration",]),
+    n_species = length(unique(speciesResponseDataTotal$speciesNameINDEX_VAR)),
     n_datasets = length(unique(speciesResponseDataTotal$dataset)) - 1,
+    n_segments = length(modelNameListTaxa),
     file_list = list(file_names = modelNameListTaxa)
   )
   
@@ -215,7 +221,7 @@ effectsLists <- lapply(taxaLists, FUN = function(x) x$effects) |> setNames(taxaT
 saveRDS(effectsLists, paste0(modelFolderName, "/covAnalysis.RDS"))
 
 # Model data object
-modelDataFull <- do.call(dplyr::bind_rows, lapply(taxaLists, FUN = function(x) x$modelData))
+modelDataFull <- do.call(bind_rows, lapply(taxaLists, FUN = function(x) x$modelData))
 write_sf(st_zm(modelDataFull), file.path(extFolderName, "speciesDataModelled.gpkg"), append = T)
 
 # Now ssave metadata - read existing json

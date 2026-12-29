@@ -10,7 +10,7 @@ library(stringr)
 library(sf)
 #library(rgdal)
 library(terra)
-library(qs)
+library(qs2)
 
 # Import local functions
 sapply(list.files("functions", full.names = TRUE, pattern = "\\.R$"), source)
@@ -303,12 +303,14 @@ if (clustering == TRUE) {
   write.csv(focalTaxon, paste0(folderName, "/focalTaxa.csv"), row.names = F)
 }
 
-# Remove any species with NA in their name before saving
+# Remove any species with NA in their name before saving and then once again get rid of empty datasets
 countedData2 <- lapply(countedData2, FUN = function(ds) {
   ds[!is.na(ds$simpleScientificName),]
 })
+countedData2 <- countedData2[lapply(countedData2,nrow)>0]
 
-qsave(countedData2, paste0(folderName, "/speciesDataProcessed.qs"))
+
+qs_save(countedData2, paste0(folderName, "/speciesDataProcessed.qs"))
 #saveRDS(maskedData, paste0(folderName, "/speciesDataProcessed.RDS"))
 
 

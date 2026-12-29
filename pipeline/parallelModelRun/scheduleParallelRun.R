@@ -11,7 +11,7 @@ library(intSDM)
 library(fmesher)
 # Conditional library loading based on operating system
 if (Sys.info()["sysname"] == "Linux") {
-  library(qs, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
+  library(qs2, lib.loc = "/cluster/projects/nn11017k/BioDivMapping/R")
   
   # Specify script parameters
   args <- commandArgs(trailingOnly = TRUE)
@@ -59,7 +59,7 @@ segmentList <- readRDS(paste0("data/run_", dateToUse, "/segmentList.RDS"))
 interestedGroup <- gsub('[[:digit:]]+', '', segmentList[i])
 
 # load in workflow list
-workflowList <- qs::qread(paste0(folderName, "/workspaces/", interestedGroup, "_workflowList.qs"))
+workflowList <- qs2::qs_read(paste0(folderName, "/workspaces/", interestedGroup, "_workflowList.qs"))
 
 focalGroup <- segmentList[i]
 workflow <- workflowList[[focalGroup]]
@@ -69,12 +69,13 @@ rm("workflowList")
 
 # If taxon name is the result of a split, reduce it
 if (stringr::str_detect(interestedGroup, "[[:upper:]]$")) {
-  interestedGroup <- stringr::str_remove(interestedGroup, "[A-Z][a-z]?$")
+  interestedGroup <- substr(interestedGroup, 1, nchar(interestedGroup) - 1)
 }
 
 # Find prediction dataset
-predictionDataset <- focalTaxa$predictionDataset[grep(focalTaxa$taxa, interestedGroup)]
+predictionDataset <- unique(focalTaxa$predictionDataset[grep(interestedGroup, focalTaxa$taxa)])
 predictionDatasetShort <- gsub(" ", "", gsub("[[:punct:]]", "", predictionDataset))
+predictionDatasetShort
 
 # Choose one of the datasets within each segmentation as the prediction data
 # I prefer to choose the one with the smallest data points
@@ -82,7 +83,7 @@ datasetNames <- workflow$.__enclos_env__$private$datasetName
 datasetNames
 
 # read species data
-speciesData <- qread(paste0(folderName, "/speciesDataProcessedPrepped.qs"))
+speciesData <- qs_read(paste0(folderName, "/speciesDataProcessedPrepped.qs"))
 namesSpeciesData <- names(speciesData)
 namesSpeciesDataShort <- gsub(" ", "", gsub("[[:punct:]]", "", datasetNames))
 
@@ -113,7 +114,8 @@ workflow$addMesh(Object = meshToUse)
 
 # Sort out model options
 workflow$specifySpatial(prior.range = c(prior.range[1]/1000, prior.range[2]),
-                        prior.sigma = c(prior.sigma[1], prior.sigma[2]))
+                        prior.sigma = c(prior.sigma[1], prior.sigma[2]),
+                        const = TRUE) # THIS LINE IS THE BIT THAT GOT ADDED
 workflow$workflowOutput(c('Model'))
 workflow$modelOptions(ISDM = list(pointCovariates = NULL,
                                   Offset = NULL, 
@@ -131,7 +133,7 @@ focalCovariates <- read.csv(paste0(folderName, "/focalCovariates.csv"), header= 
 print(focalCovariates$parameters)
 env <- colnames(focalTaxa)[colnames(focalTaxa) %in% focalCovariates$parameters[!focalCovariates$categorical]]
 focalTaxa <- focalTaxa[,c("taxa", env)]
-focalTaxa <- focalTaxa[grep(focalTaxa$taxa, interestedGroup),]
+focalTaxa <- focalTaxa[grep(interestedGroup, focalTaxa$taxa),]
 env <- env[apply(focalTaxa[,-1], 2, any)]
 
 # Add quadratic variables
@@ -211,7 +213,7 @@ Sys.setenv(TZ = "UTC")
 intSDM::sdmWorkflow(workflow, 
                     predictionData = predictionData,
                     inlaOptions = list(control.inla=list(int.strategy = 'eb', cmin = 0.01, control.vb = list(enable = FALSE)),
-                                       num.threads = nThreads,
+                                       num.threads = "5:4",
                                        #num.threads = 5, 
                                        safe = TRUE, 
                                        verbose = TRUE, 
@@ -220,20 +222,15 @@ intSDM::sdmWorkflow(workflow,
 )
 cat("\nFinished fitting the models")
 
-# Change model name to ensure no overwrite of richness data
-cat("\nChanging the names of the returned output.")
-
-# file.rename(paste0(folderName, "/modelOutputs/", focalGroup, "/richnessPredictions.rds"), 
-#             paste0(folderName, "/modelOutputs/", focalGroup, "/richnessPreds.rds"))
-
 cat("\nResizing model object")
 
 source("functions/resetEnvironments.R")
 richnessModel <- readRDS(paste0(folderName, "/modelOutputs/", focalGroup, "/richnessModel.rds"))
 #obj_size(richnessModel)
 reducedModel <- reset_environments(richnessModel)
-qsave(reducedModel, paste0(folderName, "/modelOutputs/", focalGroup, "/richnessModel.qs"))
+qs_save(reducedModel, paste0(folderName, "/modelOutputs/", focalGroup, "/richnessModel.qs"))
 file.remove(paste0(folderName, "/modelOutputs/", focalGroup, "/richnessModel.rds"))
+
 
 print(folderName)
 print(focalGroup)
